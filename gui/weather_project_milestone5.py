@@ -47,8 +47,44 @@ def open_weather_selection():
     cloud_base_label = tk.Label(weather_window, text="Cloud Base: -- ft")
     cloud_base_label.pack(pady=5)
 
+    def compute_weather():
+        try:
+            temp = float(temperature_entry.get())
+            ws = float(wind_speed_entry.get())
+            dew_point = float(dew_point_entry.get())
+
+            if not all(float("-inf") < x < float("inf")
+                       for x in (temp, ws, dew_point)):
+                raise ValueError("Enter finite numbers.")
+
+            if ws < 0:
+                raise ValueError("Wind speed cannot be negative.")
+
+            if dew_point > temp:
+                raise ValueError("Dew point cannot exceed temperature.")
+
+            if temp <= 50 and ws > 3:
+                wc = (35.74 + 0.6215 * temp
+                      - 35.75 * ws**0.16
+                      + 0.4275 * temp * ws**0.16)
+
+                wind_chill_label.config(
+                    text=f"Wind Chill: {wc:.2f} F")
+            else:
+                wind_chill_label.config(
+                    text="Wind Chill: Not applicable")
+
+            cloud_base = (temp - dew_point) / 4.4 * 1000
+
+            cloud_base_label.config(
+                text=f"Cloud Base: {cloud_base:,.2f} ft")
+
+        except ValueError as error:
+            messagebox.showerror("Input Error", str(error))
+
     tk.Button(weather_window, text="Compute", width=15,
-              state="disabled").pack(pady=10)
+              command=compute_weather).pack(pady=10)
+
 
     def confirm_logout():
         if messagebox.askyesno("Confirm Logout",
