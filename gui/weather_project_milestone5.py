@@ -1,5 +1,47 @@
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
+class WeatherOutput:
+    """Display and retain weather analysis results."""
+
+    def __init__(self, parent):
+        self.output_window = tk.Toplevel(parent)
+        self.output_window.title("Weather Data Output")
+        self.output_window.geometry("850x350")
+
+        tk.Label(self.output_window,
+                 text="Weather Analysis Results",
+                 font=("Arial", 18, "bold")).pack(pady=15)
+
+        columns = ("Temperature", "Wind Speed",
+                   "Dew Point", "Wind Chill", "Cloud Base")
+
+        self.table = ttk.Treeview(
+            self.output_window,
+            columns=columns,
+            show="headings")
+
+        headers = ("Temperature (F)", "Wind Speed (mph)",
+                   "Dew Point (F)", "Wind Chill (F)",
+                   "Cloud Base (ft)")
+
+        for column, header in zip(columns, headers):
+            self.table.heading(column, text=header)
+            self.table.column(column, width=150, anchor="e")
+
+        self.table.pack(fill="both", expand=True,
+                        padx=10, pady=10)
+
+    def append_data(self, temp, ws, dew_point, wc, cloud_base):
+        wind_chill = "N/A" if wc is None else f"{wc:,.2f}"
+
+        self.table.insert("", "end", values=(
+            f"{temp:,.2f}",
+            f"{ws:,.2f}",
+            f"{dew_point:,.2f}",
+            wind_chill,
+            f"{cloud_base:,.2f}"))
+
+
 
 accounts = {}
 
@@ -47,7 +89,11 @@ def open_weather_selection():
     cloud_base_label = tk.Label(weather_window, text="Cloud Base: -- ft")
     cloud_base_label.pack(pady=5)
 
+    output = None
+
     def compute_weather():
+        nonlocal output
+
         try:
             temp = float(temperature_entry.get())
             ws = float(wind_speed_entry.get())
@@ -62,6 +108,8 @@ def open_weather_selection():
 
             if dew_point > temp:
                 raise ValueError("Dew point cannot exceed temperature.")
+
+            wc = None
 
             if temp <= 50 and ws > 3:
                 wc = (35.74 + 0.6215 * temp
@@ -79,11 +127,29 @@ def open_weather_selection():
             cloud_base_label.config(
                 text=f"Cloud Base: {cloud_base:,.2f} ft")
 
+            if output is None:
+                output = WeatherOutput(weather_window)
+                output.output_window.protocol(
+                    "WM_DELETE_WINDOW",
+                    output.output_window.withdraw)
+
+            output.append_data(temp, ws, dew_point,
+                               wc, cloud_base)
+
+            output.output_window.deiconify()
+            output.output_window.lift()
+
         except ValueError as error:
-            messagebox.showerror("Input Error", str(error))
+            messagebox.showerror("Input Error", str(error),
+                                 parent=weather_window)
+
+        except tk.TclError as error:
+            messagebox.showerror("Output Error", str(error),
+                                 parent=weather_window)
 
     tk.Button(weather_window, text="Compute", width=15,
               command=compute_weather).pack(pady=10)
+
 
 
     def confirm_logout():
