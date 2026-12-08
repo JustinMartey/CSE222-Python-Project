@@ -7,7 +7,7 @@ class WeatherOutput:
     def __init__(self, parent):
         self.output_window = tk.Toplevel(parent)
         self.output_window.title("Weather Data Output")
-        self.output_window.geometry("850x350")
+        self.output_window.geometry("850x450")
 
         tk.Label(self.output_window,
                  text="Weather Analysis Results",
@@ -33,10 +33,13 @@ class WeatherOutput:
                         padx=10, pady=10)
         tk.Button(self.output_window, text="Save CSV",
                   width=15, command=self.save_csv).pack(pady=5)
-
+        tk.Button(self.output_window, text="Clear Results",
+                  width=15, command=self.clear_results).pack(pady=5)
         tk.Button(self.output_window, text="Load CSV",
                   width=15, command=self.load_csv).pack(pady=5)
-
+    def clear_results(self):
+        for row in self.table.get_children():
+            self.table.delete(row)
     def append_data(self, temp, ws, dew_point, wc, cloud_base):
         wind_chill = "N/A" if wc is None else f"{wc:,.2f}"
 
