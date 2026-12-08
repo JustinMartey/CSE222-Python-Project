@@ -1,5 +1,6 @@
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, ttk, filedialog
+import csv
 class WeatherOutput:
     """Display and retain weather analysis results."""
 
@@ -30,6 +31,8 @@ class WeatherOutput:
 
         self.table.pack(fill="both", expand=True,
                         padx=10, pady=10)
+        tk.Button(self.output_window, text="Save CSV",
+                  width=15, command=self.save_csv).pack(pady=5)
 
     def append_data(self, temp, ws, dew_point, wc, cloud_base):
         wind_chill = "N/A" if wc is None else f"{wc:,.2f}"
@@ -42,7 +45,41 @@ class WeatherOutput:
             f"{cloud_base:,.2f}"))
 
 
+    def save_csv(self):
+        file_path = filedialog.asksaveasfilename(
+            defaultextension=".csv",
+            filetypes=[("CSV Files", "*.csv")],
+            parent=self.output_window
+        )
 
+        if not file_path:
+            return
+
+        try:
+            with open(file_path, "w", newline="", encoding="utf-8") as file:
+                writer = csv.writer(file)
+
+                writer.writerow([
+                    "Temperature (F)",
+                    "Wind Speed (mph)",
+                    "Dew Point (F)",
+                    "Wind Chill (F)",
+                    "Cloud Base (ft)"
+                ])
+
+                for row in self.table.get_children():
+                    writer.writerow(self.table.item(row)["values"])
+
+            messagebox.showinfo(
+                "Success", "Weather data saved successfully.",
+                parent=self.output_window
+            )
+
+        except OSError as error:
+            messagebox.showerror(
+                "Save Error", str(error),
+                parent=self.output_window
+            )
 accounts = {}
 
 def login():
