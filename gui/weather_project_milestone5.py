@@ -34,6 +34,9 @@ class WeatherOutput:
         tk.Button(self.output_window, text="Save CSV",
                   width=15, command=self.save_csv).pack(pady=5)
 
+        tk.Button(self.output_window, text="Load CSV",
+                  width=15, command=self.load_csv).pack(pady=5)
+
     def append_data(self, temp, ws, dew_point, wc, cloud_base):
         wind_chill = "N/A" if wc is None else f"{wc:,.2f}"
 
@@ -80,6 +83,53 @@ class WeatherOutput:
                 "Save Error", str(error),
                 parent=self.output_window
             )
+    def load_csv(self):
+        file_path = filedialog.askopenfilename(
+            filetypes=[("CSV Files", "*.csv")],
+            parent=self.output_window
+        )
+
+        if not file_path:
+            return
+
+        try:
+            with open(file_path, "r", newline="",
+                      encoding="utf-8-sig") as file:
+                reader = csv.reader(file)
+                headers = next(reader, [])
+
+                expected = [
+                    "Temperature (F)",
+                    "Wind Speed (mph)",
+                    "Dew Point (F)",
+                    "Wind Chill (F)",
+                    "Cloud Base (ft)"
+                ]
+
+                if headers != expected:
+                    raise ValueError("Invalid weather CSV file.")
+
+                rows = list(reader)
+
+                if any(len(row) != 5 for row in rows):
+                    raise ValueError("Invalid weather data.")
+
+                for row in rows:
+                    self.table.insert("", "end", values=row)
+
+            messagebox.showinfo(
+                "Success", "Weather data loaded successfully.",
+                parent=self.output_window
+            )
+
+        except (OSError, ValueError, csv.Error) as error:
+            messagebox.showerror(
+                "Load Error", str(error),
+                parent=self.output_window
+            )
+
+
+
 accounts = {}
 
 def login():
