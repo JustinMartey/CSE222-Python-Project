@@ -1,6 +1,11 @@
 import tkinter as tk
 from tkinter import messagebox, ttk, filedialog
 import csv
+import json
+import hashlib
+import secrets
+import hmac
+from pathlib import Path
 class WeatherOutput:
     """Display and retain weather analysis results."""
 
@@ -133,15 +138,38 @@ class WeatherOutput:
 
 
 
-accounts = {}
+ACCOUNT_FILE = Path.home() / "weather_accounts.json"
 
+def load_accounts():
+    try:
+        with ACCOUNT_FILE.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return {}
+
+def save_accounts():
+    with ACCOUNT_FILE.open("w", encoding="utf-8") as file:
+        json.dump(accounts, file, indent=4)
+
+accounts = load_accounts()
+def hash_password(password, salt):
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        bytes.fromhex(salt),
+        600000
+    ).hex()
+
+def verify_password(password, account):
+    hashed = hash_password(password, account["salt"])
+    return hmac.compare_digest(hashed, account["password"])
 def login():
     username = username_entry.get()
     password = password_entry.get()
 
     if username == "" or password == "":
         messagebox.showerror("Login Error", "Please enter a username and password.")
-    elif username in accounts and accounts[username] == password:
+    elif username in accounts and verify_password(password, accounts[username]):
         messagebox.showinfo("Login", "Welcome, " + username + "!")
         open_weather_selection()
     else:
@@ -294,9 +322,17 @@ def create_account():
         elif not any(c.isdigit() for c in password):
             messagebox.showerror("Error", "Password must contain a number.")
             
+        elif username in accounts:
+            messagebox.showerror("Error", "Username already exists.")
+
         else:
-             accounts[username] = password
-             messagebox.showinfo("Account Created", "Your account was created successfully.")
+            salt = secrets.token_hex(16)
+            accounts[username] = {
+                "salt": salt,
+                "password": hash_password(password, salt)
+            }
+            save_accounts()
+            messagebox.showinfo("Account Created", "Your account was created successfully.")
 
     create_button = tk.Button(account_window, text="Create", width=15, command=save_account)
     create_button.pack(pady=10)
